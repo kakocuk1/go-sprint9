@@ -16,11 +16,11 @@ const (
 func generateRandomElements(size int) []int {
 	// ваш код здесь
 	if size <= 0 { // Проверяем, что размер положительный
-		return []int{}
+		return nil // заменил на nil, вместо []int{}, так как nil более уместен для обозначения отсутствия данных
 	}
 	s := make([]int, size)
 	for i := range s {
-		s[i] = rand.Intn(10000) // Генерируем случайное число от 0 до 9999
+		s[i] = rand.Int() // заменил на rand.Int(), так как rand.Intn() требует аргумент
 	}
 	return s
 }
@@ -46,25 +46,32 @@ func maxChunks(data []int) int {
 	if len(data) == 0 {
 		return 0 // или можно вернуть ошибку, если массив пустой
 	}
+	if len(data) < CHUNKS {
+		return maximum(data) // Если данных меньше, чем количество чанков, просто ищем максимум в одном потоке
+	}
 
 	chunkSize := len(data) / CHUNKS // размер каждой части (SIZE/8)
-	maxChan := make([]int, CHUNKS)
+	maximal := make([]int, CHUNKS)
 
 	var wg sync.WaitGroup
+
 	for i := 0; i < CHUNKS; i++ {
 		wg.Add(1)
 		start := i * chunkSize
 		end := start + chunkSize
-		chunk := data[start:end] // срез — одна из 8 частей
+
+		if i == CHUNKS-1 { // для последнего чанка, чтобы учесть остаток
+			end = len(data)
+		}
 		idx := i
 		go func(part []int) {
 			defer wg.Done()
-			maxChan[idx] = maximum(part) // ищем максимум в каждой части
-		}(chunk)
+			maximal[idx] = maximum(part)
+		}(data[start:end])
 	}
 	wg.Wait() // ждем завершения всех горутин
 
-	return maximum(maxChan) // находим максимум среди максимумов частей
+	return maximum(maximal)
 }
 
 func main() {
